@@ -1,0 +1,197 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import {
+  ChannelSnapshotDecorator,
+  TelemetryDecorator,
+  sessionBarStorySnapshot,
+  trackStateStorySnapshot,
+} from '@irdashies/storybook';
+import {
+  DRIVER_DASH_ACCENTS,
+  getWidgetDefaultConfig,
+  type DriverDashConfig,
+  type FuelProjectionSnapshot,
+} from '@irdashies/types';
+import { DriverDash, DriverDashView } from './DriverDash';
+import { buildDemoValues, useDriverDashDemo } from './hooks/useDriverDashDemo';
+
+const defaultConfig = getWidgetDefaultConfig('driverdash');
+
+const meta: Meta<typeof DriverDash> = {
+  component: DriverDash,
+  title: 'widgets/Driver Dash',
+  decorators: [
+    TelemetryDecorator(),
+    ChannelSnapshotDecorator({
+      'track-state.snapshot': { ...trackStateStorySnapshot, isOnTrack: true },
+      'driver-controls.snapshot': {
+        gear: 4,
+        rpm: 6900,
+        speed: 39.7,
+        displayUnits: 1,
+        shiftRpm: 7400,
+        blinkRpm: 7600,
+        version: 1,
+      },
+      'session-bar.snapshot': {
+        ...sessionBarStorySnapshot,
+        incidents: 2,
+        lastLapTime: 108.4,
+        bestLapTime: 108.383,
+        playerClassPosition: 10,
+        playerOverallPosition: 12,
+      },
+      'lap-log.snapshot': {
+        lapCompleted: 13,
+        currentLapTime: 52.1,
+        lastLapTime: 108.4,
+        bestLapTime: 108.383,
+        carIdxBestLapTime: [],
+        sessionNum: 2,
+        sessionTime: 1500,
+        playerTrackSurface: 3,
+        incidentCount: 2,
+        lapDistPct: 0.48,
+        deltaToSessionLastLap: -0.1,
+        deltaToSessionLastLapOk: true,
+        deltaToSessionBestLap: -0.35,
+        deltaToSessionBestLapOk: true,
+        lapInvalidated: false,
+        lastLapUnderCaution: false,
+        version: 1,
+      },
+      'session-timing.snapshot': {
+        sessionType: 'Race',
+        state: 4,
+        currentLap: 14,
+        totalLaps: 30,
+        time: 1500,
+        timeTotal: 0,
+        timeRemaining: 0,
+        greenFlagTimestamp: 0,
+        isFixedLapRace: true,
+        totalRaceLaps: 30,
+        totalRaceTime: 0,
+        adjustedRaceTime: 0,
+        sessionNum: 2,
+        version: 1,
+      },
+      'fuel.projection': {
+        fuelLevel: 76.6,
+        lastLapUsage: 3.3,
+        projectedLapUsage: 3.25,
+        completedLaps: [3.25, 3.3, 3.24, 3.29, 3.27].map((fuelUsed, i) => ({
+          lapNumber: 13 - i,
+          fuelUsed,
+          lapTime: 108.5,
+          isGreenFlag: true,
+          isValidForCalc: true,
+          isOutLap: false,
+          timestamp: 0,
+        })),
+      } as unknown as FuelProjectionSnapshot,
+    }),
+  ],
+};
+export default meta;
+type Story = StoryObj<typeof DriverDash>;
+
+const Frame = ({
+  children,
+  width = 760,
+  height = 340,
+}: {
+  children: React.ReactNode;
+  width?: number;
+  height?: number;
+}) => (
+  <div
+    style={{ width, height }}
+    className="overlay-window overlay-theme-font-face-lato"
+  >
+    {children}
+  </div>
+);
+
+export const Widget: Story = {
+  render: () => (
+    <Frame>
+      <DriverDash />
+    </Frame>
+  ),
+};
+
+const withConfig = (overrides: Partial<DriverDashConfig>) => ({
+  ...defaultConfig,
+  ...overrides,
+});
+
+const staticValues = buildDemoValues({ rpm: 7300, gear: 4 }, false);
+
+export const Preview: Story = {
+  render: () => (
+    <Frame>
+      <DriverDashView config={defaultConfig} values={staticValues} />
+    </Frame>
+  ),
+};
+
+export const ShiftFlash: Story = {
+  render: () => (
+    <Frame>
+      <DriverDashView
+        config={defaultConfig}
+        values={buildDemoValues({ rpm: 7900, gear: 4 }, true)}
+      />
+    </Frame>
+  ),
+};
+
+export const DigitalFont: Story = {
+  render: () => (
+    <Frame>
+      <DriverDashView
+        config={withConfig({ valueFont: 'digital', accentColor: 'cyan' })}
+        values={staticValues}
+      />
+    </Frame>
+  ),
+};
+
+export const WithRpm: Story = {
+  render: () => (
+    <Frame>
+      <DriverDashView
+        config={withConfig({ showRpm: true, accentColor: 'orange' })}
+        values={staticValues}
+      />
+    </Frame>
+  ),
+};
+
+export const AllAccents: Story = {
+  render: () => (
+    <div className="grid grid-cols-2 gap-4">
+      {DRIVER_DASH_ACCENTS.map((accentColor) => (
+        <Frame key={accentColor} width={420} height={190}>
+          <DriverDashView
+            config={withConfig({ accentColor })}
+            values={staticValues}
+          />
+        </Frame>
+      ))}
+    </div>
+  ),
+};
+
+const AnimatedDemo = () => {
+  const values = useDriverDashDemo();
+  return <DriverDashView config={defaultConfig} values={values} />;
+};
+
+export const Animated: Story = {
+  render: () => (
+    <Frame>
+      <AnimatedDemo />
+    </Frame>
+  ),
+};

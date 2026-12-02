@@ -12,6 +12,7 @@ import { AdvancedSettings } from './sections/AdvancedSettings';
 import { InputSettings } from './sections/InputSettings';
 import { TachometerSettings } from './sections/TachometerSettings';
 import { ShiftLightSettings } from './sections/ShiftLightSettings';
+import { DriverDashSettings } from './sections/DriverDashSettings';
 import { AboutSettings } from './sections/AboutSettings';
 import { UpdatesSettings } from './sections/UpdatesSettings';
 import { FasterCarsFromBehindSettings } from './sections/FasterCarsFromBehindSettings';
@@ -69,6 +70,7 @@ export const WIDGET_SETTINGS: Record<
   input: InputSettings,
   tachometer: TachometerSettings,
   shiftlight: ShiftLightSettings,
+  driverdash: DriverDashSettings,
   pitlanehelper: PitlaneHelperSettings,
   rejoin: RejoinIndicatorSettings,
   fastercarsfrombehind: FasterCarsFromBehindSettings,

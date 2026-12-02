@@ -348,6 +348,10 @@ export const FuelRoute: Story = {
   args: { initialPath: '/settings/fuel' },
 };
 
+export const DriverDashRoute: Story = {
+  args: { initialPath: '/settings/driverdash' },
+};
+
 export const FuelEmpty: Story = {
   args: { initialPath: '/settings/fuel', emptyFuel: true },
 };

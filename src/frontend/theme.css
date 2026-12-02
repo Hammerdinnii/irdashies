@@ -46,6 +46,15 @@ layer(base);
 
 @import 'tailwindcss';
 
+/* Seven-segment face for dash numbers. DSEG by keshikan, SIL OFL 1.1. */
+@font-face {
+  font-family: 'DSEG7 Classic';
+  src: url('./assets/fonts/dseg/DSEG7Classic-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+
 .overlay-window.overlay-theme-font-weight-light {
   font-weight: var(--font-weight-light);
 }

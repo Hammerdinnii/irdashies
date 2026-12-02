@@ -3,6 +3,7 @@ import type { GantryPitStopsConfig } from './gantryPitStops';
 import type { CornerNameOverlayConfig } from './cornerName';
 import type { LapTraceColors, LapTraceSound, LapTraceSource } from './lapTrace';
 import type { LmuBadgeFormat } from './lmu';
+import type { FontType } from './fonts';
 
 // ===========================
 // Shared primitive types
@@ -485,6 +486,38 @@ export interface ShiftLightConfig {
       }
     >;
   };
+  background: { opacity: number };
+  showOnlyWhenOnTrack: boolean;
+  sessionVisibility: SessionVisibilitySettings;
+}
+
+export const DRIVER_DASH_ACCENTS = [
+  'blue',
+  'cyan',
+  'green',
+  'lime',
+  'yellow',
+  'orange',
+  'red',
+  'pink',
+  'purple',
+  'white',
+] as const;
+
+export type DriverDashAccent = (typeof DRIVER_DASH_ACCENTS)[number];
+
+/** 'overlay' follows the overlay font; 'digital' is a seven-segment face. */
+export type DriverDashValueFont = 'overlay' | 'digital' | FontType;
+
+export interface DriverDashConfig {
+  accentColor: DriverDashAccent;
+  valueFont: DriverDashValueFont;
+  showShiftLights: boolean;
+  flashGearAtShift: boolean;
+  showRpm: boolean;
+  positionMode: 'class' | 'overall';
+  speedUnits: 'auto' | 'km/h' | 'mph';
+  fuelUnits: 'auto' | 'L' | 'gal';
   background: { opacity: number };
   showOnlyWhenOnTrack: boolean;
   sessionVisibility: SessionVisibilitySettings;
@@ -1589,6 +1622,7 @@ export interface WidgetConfigMap {
   input: InputConfig;
   tachometer: TachometerConfig;
   shiftlight: ShiftLightConfig;
+  driverdash: DriverDashConfig;
   fuel: FuelConfig;
   blindspotmonitor: BlindSpotMonitorConfig;
   radar: RadarConfig;
@@ -1714,6 +1748,7 @@ export type SteerWidgetSettings = BaseWidgetSettings<SteerConfig>;
 export type InputWidgetSettings = BaseWidgetSettings<InputConfig>;
 export type TachometerWidgetSettings = BaseWidgetSettings<TachometerConfig>;
 export type ShiftLightWidgetSettings = BaseWidgetSettings<ShiftLightConfig>;
+export type DriverDashWidgetSettings = BaseWidgetSettings<DriverDashConfig>;
 export type FuelWidgetSettings = BaseWidgetSettings<FuelConfig>;
 export type BlindSpotMonitorWidgetSettings =
   BaseWidgetSettings<BlindSpotMonitorConfig>;

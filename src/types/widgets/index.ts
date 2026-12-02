@@ -16,6 +16,7 @@ export const WIDGET_ORDER: readonly WidgetId[] = [
   'input',
   'tachometer',
   'shiftlight',
+  'driverdash',
   'relative',
   'map',
   'flatmap',

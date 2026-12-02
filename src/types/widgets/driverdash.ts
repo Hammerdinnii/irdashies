@@ -1,5 +1,18 @@
 import { FONT_OPTIONS } from '../fonts';
+import {
+  DRIVER_DASH_FIELD_OPTIONS,
+  DRIVER_DASH_TILE_SLOT_LABELS,
+  type DriverDashTileSlot,
+} from '../widgetConfigs';
 import { defineWidgetManifest } from './types';
+
+const tile = (slot: DriverDashTileSlot) =>
+  ({
+    type: 'enum',
+    label: DRIVER_DASH_TILE_SLOT_LABELS[slot],
+    control: 'select',
+    options: DRIVER_DASH_FIELD_OPTIONS,
+  }) as const;
 
 export default defineWidgetManifest({
   id: 'driverdash',
@@ -19,9 +32,21 @@ export default defineWidgetManifest({
     showShiftLights: true,
     flashGearAtShift: true,
     showRpm: false,
+    tiles: {
+      leftA: 'fuelPerLap',
+      leftB: 'speed',
+      leftWide: 'lastLap',
+      rightA: 'deltaBest',
+      rightB: 'fuelLaps',
+      rightWide: 'bestLap',
+      bottomLeft: 'incidents',
+      bottomCenter: 'lap',
+      bottomRight: 'position',
+    },
     positionMode: 'class',
     speedUnits: 'auto',
     fuelUnits: 'auto',
+    temperatureUnits: 'auto',
     background: { opacity: 90 },
     showOnlyWhenOnTrack: false,
     sessionVisibility: {
@@ -81,6 +106,15 @@ export default defineWidgetManifest({
       label: 'Flash Gear at Shift Point',
     },
     showRpm: { type: 'boolean', label: 'Show RPM Under Gear' },
+    'tiles.leftA': tile('leftA'),
+    'tiles.leftB': tile('leftB'),
+    'tiles.leftWide': tile('leftWide'),
+    'tiles.rightA': tile('rightA'),
+    'tiles.rightB': tile('rightB'),
+    'tiles.rightWide': tile('rightWide'),
+    'tiles.bottomLeft': tile('bottomLeft'),
+    'tiles.bottomCenter': tile('bottomCenter'),
+    'tiles.bottomRight': tile('bottomRight'),
     positionMode: {
       type: 'enum',
       label: 'Position',
@@ -105,6 +139,15 @@ export default defineWidgetManifest({
         { value: 'auto', label: 'Sim setting' },
         { value: 'L', label: 'Litres' },
         { value: 'gal', label: 'Gallons' },
+      ],
+    },
+    temperatureUnits: {
+      type: 'enum',
+      label: 'Temperature Units',
+      options: [
+        { value: 'auto', label: 'Sim setting' },
+        { value: 'C', label: '°C' },
+        { value: 'F', label: '°F' },
       ],
     },
     showOnlyWhenOnTrack: {

@@ -509,15 +509,74 @@ export type DriverDashAccent = (typeof DRIVER_DASH_ACCENTS)[number];
 /** 'overlay' follows the overlay font; 'digital' is a seven-segment face. */
 export type DriverDashValueFont = 'overlay' | 'digital' | FontType;
 
+/** What a Driver Dash tile can show, in the order settings lists them. */
+export const DRIVER_DASH_FIELD_OPTIONS = [
+  { value: 'hidden', label: 'Hidden (no tile)' },
+  { value: 'lastLap', label: 'Timing: Last lap' },
+  { value: 'bestLap', label: 'Timing: Best lap' },
+  { value: 'currentLap', label: 'Timing: Current lap' },
+  { value: 'deltaBest', label: 'Timing: Delta to best lap' },
+  { value: 'deltaLast', label: 'Timing: Delta to last lap' },
+  { value: 'gapAhead', label: 'Timing: Gap to car ahead on track' },
+  { value: 'gapBehind', label: 'Timing: Gap to car behind on track' },
+  { value: 'sessionTime', label: 'Timing: Session time left' },
+  { value: 'position', label: 'Race: Position' },
+  { value: 'lap', label: 'Race: Lap' },
+  { value: 'incidents', label: 'Race: Incidents' },
+  { value: 'fuelPerLap', label: 'Fuel: Fuel per lap' },
+  { value: 'fuelLaps', label: 'Fuel: Laps of fuel left' },
+  { value: 'fuelLevel', label: 'Fuel: Fuel left' },
+  { value: 'fuelLastLap', label: 'Fuel: Fuel used last lap' },
+  { value: 'speed', label: 'Car: Speed' },
+  { value: 'rpm', label: 'Car: RPM' },
+  { value: 'brakeBias', label: 'Car: Brake bias' },
+  { value: 'tc', label: 'Car: Traction control' },
+  { value: 'abs', label: 'Car: ABS' },
+  { value: 'waterTemp', label: 'Car: Water temperature' },
+  { value: 'oilTemp', label: 'Car: Oil temperature' },
+  { value: 'tyreTemps', label: 'Car: Tyre temperatures' },
+  { value: 'trackTemp', label: 'Weather: Track temperature' },
+  { value: 'airTemp', label: 'Weather: Air temperature' },
+] as const;
+
+export type DriverDashField =
+  (typeof DRIVER_DASH_FIELD_OPTIONS)[number]['value'];
+
+/** The nine tile positions on the dash, around the gear, in settings order. */
+export const DRIVER_DASH_TILE_SLOT_LABELS = {
+  leftA: 'Left panel, top left',
+  leftB: 'Left panel, top right',
+  leftWide: 'Left panel, bottom (wide)',
+  rightA: 'Right panel, top left',
+  rightB: 'Right panel, top right',
+  rightWide: 'Right panel, bottom (wide)',
+  bottomLeft: 'Bottom row, left',
+  bottomCenter: 'Bottom row, middle',
+  bottomRight: 'Bottom row, right',
+} as const;
+
+export type DriverDashTileSlot = keyof typeof DRIVER_DASH_TILE_SLOT_LABELS;
+
+export const DRIVER_DASH_TILE_SLOTS = Object.keys(
+  DRIVER_DASH_TILE_SLOT_LABELS
+) as readonly DriverDashTileSlot[];
+
+export type DriverDashTiles = Record<DriverDashTileSlot, DriverDashField>;
+
+export const isDriverDashField = (value: unknown): value is DriverDashField =>
+  DRIVER_DASH_FIELD_OPTIONS.some((option) => option.value === value);
+
 export interface DriverDashConfig {
   accentColor: DriverDashAccent;
   valueFont: DriverDashValueFont;
   showShiftLights: boolean;
   flashGearAtShift: boolean;
   showRpm: boolean;
+  tiles: DriverDashTiles;
   positionMode: 'class' | 'overall';
   speedUnits: 'auto' | 'km/h' | 'mph';
   fuelUnits: 'auto' | 'L' | 'gal';
+  temperatureUnits: 'auto' | 'C' | 'F';
   background: { opacity: number };
   showOnlyWhenOnTrack: boolean;
   sessionVisibility: SessionVisibilitySettings;

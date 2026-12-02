@@ -10,6 +10,10 @@ export default {
     'lap-log.snapshot',
     'session-timing.snapshot',
     'fuel.projection',
+    'car-systems.snapshot',
+    'car-condition.snapshot',
+    'relative-gaps.snapshot',
+    'standings.snapshot',
   ],
   ratePreset: 'driverFocused',
   channelRates: {
@@ -18,5 +22,9 @@ export default {
     'lap-log.snapshot': 10,
     'session-timing.snapshot': 2,
     'fuel.projection': 2,
+    'car-systems.snapshot': 2,
+    'car-condition.snapshot': 1,
+    'relative-gaps.snapshot': 5,
+    'standings.snapshot': 2,
   },
 } satisfies WidgetRuntimeDefinition;

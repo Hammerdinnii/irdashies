@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useBlink } from '@irdashies/domain/shiftLight';
 import { computeShiftLeds } from '../driverDashCalculations';
-import type { DriverDashValues } from './useDriverDashData';
+import type { DriverDashReadings } from '../driverDashFields';
+import type { DriverDashFrame } from './useDriverDashData';
 
 const DEMO_FIRST_RPM = 5600;
 const DEMO_SHIFT_RPM = 7800;
@@ -10,6 +11,7 @@ const DEMO_DROP_RPM = 5900;
 const DEMO_TICK_MS = 50;
 const DEMO_RPM_STEP = 55;
 const DEMO_TOP_GEAR = 6;
+const METRIC = 1;
 
 interface DemoState {
   rpm: number;
@@ -22,30 +24,41 @@ const advance = ({ rpm, gear }: DemoState): DemoState => {
   return { rpm: DEMO_DROP_RPM, gear: nextGear };
 };
 
-export const DEMO_STATIC_VALUES: Omit<
-  DriverDashValues,
-  'leds' | 'shiftFlashActive' | 'shiftFlashOn' | 'gear' | 'rpm' | 'speed'
-> = {
-  flashColor: '#a855f7',
-  fuelPerLap: '3.27',
-  speedUnit: 'km/h',
-  lastLap: '1:48.400',
-  bestLap: '1:48.383',
-  delta: '-0.35',
-  deltaSign: -1,
-  fuelLaps: '23.4',
-  incidents: '2',
-  lap: '14',
-  totalLaps: '30',
-  position: '10',
+export const DEMO_READINGS: DriverDashReadings = {
+  displayUnits: METRIC,
+  lastLap: 108.4,
+  bestLap: 108.383,
+  currentLap: 52.118,
+  deltaBest: -0.35,
+  deltaLast: 0.12,
+  gapAhead: 1.24,
+  gapBehind: 0.87,
+  sessionTimeLeft: 1534,
+  position: 10,
   positionChange: -7,
+  lap: 14,
+  totalLaps: 30,
+  incidents: 2,
+  fuelPerLap: 3.27,
+  fuelLevel: 76.6,
+  fuelLastLap: 3.31,
+  brakeBias: { value: 54.2, precision: 1, unit: '%', isOff: false },
+  tc: { value: 3, precision: 0, isOff: false },
+  abs: { value: 2, precision: 0, isOff: false },
+  waterTemp: 92,
+  oilTemp: 104,
+  tyreTemps: [84, 86, 81, 83],
+  trackTemp: 32.5,
+  airTemp: 21.3,
 };
 
-export const buildDemoValues = (
+const demoSpeedKph = ({ rpm, gear }: DemoState) =>
+  Math.round(60 + gear * 22 + rpm / 200);
+
+export const buildDemoFrame = (
   state: DemoState,
   shiftFlashOn: boolean
-): DriverDashValues => ({
-  ...DEMO_STATIC_VALUES,
+): DriverDashFrame => ({
   leds: computeShiftLeds({
     rpm: state.rpm,
     gearRpmThresholds: null,
@@ -56,13 +69,17 @@ export const buildDemoValues = (
   }),
   shiftFlashActive: state.rpm >= DEMO_SHIFT_RPM,
   shiftFlashOn,
-  gear: String(state.gear),
-  rpm: String(state.rpm),
-  speed: String(Math.round(60 + state.gear * 22 + state.rpm / 200)),
+  flashColor: '#a855f7',
+  gear: state.gear,
+  readings: {
+    ...DEMO_READINGS,
+    rpm: state.rpm,
+    speed: demoSpeedKph(state) / 3.6,
+  },
 });
 
 /** Animated stand-in values for Demo Mode: revs climb, flash and upshift. */
-export const useDriverDashDemo = (animate = true): DriverDashValues => {
+export const useDriverDashDemo = (animate = true): DriverDashFrame => {
   const [state, setState] = useState<DemoState>({ rpm: 6800, gear: 4 });
 
   useEffect(() => {
@@ -72,5 +89,5 @@ export const useDriverDashDemo = (animate = true): DriverDashValues => {
   }, [animate]);
 
   const shiftFlashOn = useBlink(state.rpm >= DEMO_SHIFT_RPM, 120);
-  return buildDemoValues(state, shiftFlashOn);
+  return buildDemoFrame(state, shiftFlashOn);
 };

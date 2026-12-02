@@ -5,10 +5,15 @@ import {
 } from '@irdashies/context';
 import type { DriverDashConfig } from '@irdashies/types';
 import { DriverDashDisplay } from './DriverDashDisplay';
-import { resolveAccent, resolveValueFont } from './driverDashCalculations';
+import {
+  formatGear,
+  resolveAccent,
+  resolveValueFont,
+} from './driverDashCalculations';
+import { buildTileContents, resolveUnits } from './driverDashFields';
 import {
   useDriverDashData,
-  type DriverDashValues,
+  type DriverDashFrame,
 } from './hooks/useDriverDashData';
 import { useDriverDashDemo } from './hooks/useDriverDashDemo';
 import { useDriverDashSettings } from './hooks/useDriverDashSettings';
@@ -17,30 +22,46 @@ const DIGITAL_VALUE_SCALE = 0.78;
 
 interface DriverDashViewProps {
   config: DriverDashConfig;
-  values: DriverDashValues;
+  frame: DriverDashFrame;
 }
 
-export const DriverDashView = ({ config, values }: DriverDashViewProps) => (
-  <DriverDashDisplay
-    {...values}
-    accent={resolveAccent(config.accentColor)}
-    opacity={config.background?.opacity ?? 90}
-    valueFontFamily={resolveValueFont(config.valueFont)}
-    valueScale={config.valueFont === 'digital' ? DIGITAL_VALUE_SCALE : 1}
-    showShiftLights={config.showShiftLights}
-    flashGearAtShift={config.flashGearAtShift}
-    showRpm={config.showRpm}
-  />
-);
+export const DriverDashView = ({ config, frame }: DriverDashViewProps) => {
+  const { readings } = frame;
+  const tiles = buildTileContents(
+    config.tiles,
+    readings,
+    resolveUnits(config, readings.displayUnits)
+  );
+  const rpm = readings.rpm;
+
+  return (
+    <DriverDashDisplay
+      accent={resolveAccent(config.accentColor)}
+      opacity={config.background?.opacity ?? 90}
+      valueFontFamily={resolveValueFont(config.valueFont)}
+      valueScale={config.valueFont === 'digital' ? DIGITAL_VALUE_SCALE : 1}
+      showShiftLights={config.showShiftLights}
+      leds={frame.leds}
+      shiftFlashActive={frame.shiftFlashActive}
+      shiftFlashOn={frame.shiftFlashOn}
+      flashColor={frame.flashColor}
+      flashGearAtShift={config.flashGearAtShift}
+      gear={formatGear(frame.gear)}
+      showRpm={config.showRpm}
+      rpm={rpm !== undefined && rpm > 0 ? String(Math.round(rpm)) : '0'}
+      tiles={tiles}
+    />
+  );
+};
 
 const LiveDriverDash = ({ config }: { config: DriverDashConfig }) => {
-  const values = useDriverDashData(config);
-  return <DriverDashView config={config} values={values} />;
+  const frame = useDriverDashData(config);
+  return <DriverDashView config={config} frame={frame} />;
 };
 
 const DemoDriverDash = ({ config }: { config: DriverDashConfig }) => {
-  const values = useDriverDashDemo();
-  return <DriverDashView config={config} values={values} />;
+  const frame = useDriverDashDemo();
+  return <DriverDashView config={config} frame={frame} />;
 };
 
 export const DriverDash = () => {

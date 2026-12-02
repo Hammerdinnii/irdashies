@@ -1,6 +1,13 @@
 import { memo, type CSSProperties, type ReactNode } from 'react';
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react';
+import type { DriverDashTileSlot } from '@irdashies/types';
 import type { ShiftLed } from './driverDashCalculations';
+import {
+  DELTA_FASTER,
+  DELTA_SLOWER,
+  type DriverDashTileContents,
+  type TileContent,
+} from './driverDashFields';
 
 export interface DriverDashDisplayProps {
   accent: string;
@@ -19,24 +26,25 @@ export interface DriverDashDisplayProps {
   gear: string;
   showRpm: boolean;
   rpm: string;
-  fuelPerLap: string;
-  speed: string;
-  speedUnit: string;
-  lastLap: string;
-  bestLap: string;
-  delta: string;
-  deltaSign: number;
-  fuelLaps: string;
-  incidents: string;
-  lap: string;
-  totalLaps?: string;
-  position: string;
-  positionChange?: number;
+  tiles: DriverDashTileContents;
 }
 
-const DELTA_FASTER = '#22c55e';
-const DELTA_SLOWER = '#ef4444';
 const LED_OFF = '#1e293b';
+
+/** Approximate widths, in container units, of the areas tiles sit in. */
+const SIDE_COLUMN_CQW = 36.5;
+const BOTTOM_ROW_CQW = 92.6;
+const TILE_GAP_CQW = 1.2;
+const BOTTOM_GAP_CQW = 3;
+const WIDE_TILE_PADDING_CQW = 4;
+const LABEL_CHAR_CQW = 1.1;
+
+/** How much of a tile's width text may take, and a bold digit's width in em. */
+const FILL = 0.78;
+const CHAR_EM = 0.6;
+
+const STACKED_CAP = { width: 5.6, height: 12 };
+const WIDE_CAP = { width: 4.6, height: 10 };
 
 const fit = (widthCq: number, heightCq: number) =>
   `min(${widthCq}cqw, ${heightCq}cqh)`;
@@ -46,12 +54,38 @@ const fitValue = (widthCq: number, heightCq: number) =>
 
 const isNumeric = (text: string) => /^[\d.:+-]+$/.test(text);
 
+const textWidthInChars = (content: TileContent) =>
+  content.value.length +
+  (content.prefix ? 0.7 : 0) +
+  (content.suffix ? content.suffix.length * 0.6 : 0) +
+  (content.change ? 1.6 : 0);
+
+const valueSize = (
+  content: TileContent,
+  budgetCqw: number,
+  cap: { width: number; height: number }
+) => {
+  const chars = Math.max(textWidthInChars(content), 1);
+  const width = Math.min(cap.width, (budgetCqw * FILL) / (chars * CHAR_EM));
+  return fitValue(width, cap.height);
+};
+
+const TYRE_ROW_CHARS = 7;
+
+const tyreSize = (budgetCqw: number, cap: { width: number; height: number }) =>
+  fitValue(
+    Math.min(cap.width * 0.9, (budgetCqw * FILL) / (TYRE_ROW_CHARS * CHAR_EM)),
+    cap.height * 0.6
+  );
+
 const Panel = ({
   children,
   className = '',
+  style,
 }: {
   children: ReactNode;
   className?: string;
+  style?: CSSProperties;
 }) => (
   <div
     className={`rounded-[1.2cqmin] border-[0.35cqmin] ${className}`}
@@ -59,6 +93,7 @@ const Panel = ({
       borderColor: 'var(--dash-accent)',
       boxShadow:
         '0 0 1.4cqmin color-mix(in srgb, var(--dash-accent) 55%, transparent), inset 0 0 1.4cqmin color-mix(in srgb, var(--dash-accent) 25%, transparent)',
+      ...style,
     }}
   >
     {children}
@@ -96,41 +131,172 @@ const Label = ({ children }: { children: ReactNode }) => (
   </span>
 );
 
-const Tile = ({
-  label,
-  children,
-  testId,
+const TileValue = ({
+  content,
+  size,
+  tyreFontSize,
 }: {
-  label: string;
-  children: ReactNode;
-  testId: string;
+  content: TileContent;
+  size: string;
+  tyreFontSize: string;
+}) => {
+  if (content.tyres) {
+    return (
+      <div
+        data-testid="driverdash-tyres"
+        className="grid grid-cols-2 gap-x-[1.4cqw] gap-y-[0.6cqh] justify-items-center"
+      >
+        {content.tyres.map((reading, corner) => (
+          <Value key={corner} text={reading} size={tyreFontSize} />
+        ))}
+      </div>
+    );
+  }
+
+  const { change } = content;
+  return (
+    <div className="flex items-baseline gap-[0.6cqw]">
+      {change !== undefined && change !== 0 && (
+        <span
+          data-testid="driverdash-change"
+          className="flex items-center self-center leading-none font-bold"
+          style={{
+            fontSize: `calc(${size} * 0.46)`,
+            color: change > 0 ? DELTA_FASTER : DELTA_SLOWER,
+          }}
+        >
+          {change > 0 ? (
+            <CaretUpIcon weight="fill" />
+          ) : (
+            <CaretDownIcon weight="fill" />
+          )}
+          {Math.abs(change)}
+        </span>
+      )}
+      {content.prefix && (
+        <span
+          className="font-bold leading-none"
+          style={{ fontSize: `calc(${size} * 0.6)` }}
+        >
+          {content.prefix}
+        </span>
+      )}
+      <Value text={content.value} size={size} color={content.color} />
+      {content.suffix && (
+        <span
+          className="font-bold leading-none text-slate-300"
+          style={{ fontSize: `calc(${size} * 0.58)` }}
+        >
+          {content.suffix}
+        </span>
+      )}
+    </div>
+  );
+};
+
+const TILE_FRAME =
+  'min-w-0 min-h-0 overflow-hidden rounded-[0.8cqmin] border-[0.25cqmin] border-slate-600/70 bg-slate-950/80';
+
+const StackedTile = ({
+  slot,
+  content,
+  budgetCqw,
+  grow = 1,
+}: {
+  slot: DriverDashTileSlot;
+  content: TileContent;
+  budgetCqw: number;
+  grow?: number;
 }) => (
   <div
-    data-testid={testId}
-    className="flex min-w-0 flex-col items-center justify-center gap-[1cqh] rounded-[0.8cqmin] border-[0.25cqmin] border-slate-600/70 bg-slate-950/80"
+    data-testid={`driverdash-tile-${slot}`}
+    className={`flex flex-col items-center justify-center gap-[1cqh] ${TILE_FRAME}`}
+    style={{ flexGrow: grow, flexBasis: 0 }}
   >
-    <div className="flex items-baseline gap-[0.6cqw]">{children}</div>
-    <Label>{label}</Label>
+    <TileValue
+      content={content}
+      size={valueSize(content, budgetCqw, STACKED_CAP)}
+      tyreFontSize={tyreSize(budgetCqw, STACKED_CAP)}
+    />
+    <Label>{content.label}</Label>
   </div>
 );
 
-const LapTimeTile = ({
-  label,
-  time,
-  testId,
+const WideTile = ({
+  slot,
+  content,
 }: {
-  label: string;
-  time: string;
-  testId: string;
-}) => (
-  <div
-    data-testid={testId}
-    className="flex min-w-0 items-center justify-between gap-[1cqw] rounded-[0.8cqmin] border-[0.25cqmin] border-slate-600/70 bg-slate-950/80 px-[1.4cqw]"
-  >
-    <Label>{label}</Label>
-    <Value text={time} size={fitValue(4.6, 10)} />
-  </div>
-);
+  slot: DriverDashTileSlot;
+  content: TileContent;
+}) => {
+  const budget =
+    SIDE_COLUMN_CQW -
+    WIDE_TILE_PADDING_CQW -
+    content.label.length * LABEL_CHAR_CQW;
+  return (
+    <div
+      data-testid={`driverdash-tile-${slot}`}
+      className={`flex flex-1 items-center justify-between gap-[1cqw] px-[1.4cqw] ${TILE_FRAME}`}
+    >
+      <Label>{content.label}</Label>
+      <TileValue
+        content={content}
+        size={valueSize(content, budget, WIDE_CAP)}
+        tyreFontSize={tyreSize(budget, WIDE_CAP)}
+      />
+    </div>
+  );
+};
+
+const SideColumn = ({
+  tiles,
+  first,
+  second,
+  wide,
+  weights,
+}: {
+  tiles: DriverDashTileContents;
+  first: DriverDashTileSlot;
+  second: DriverDashTileSlot;
+  wide: DriverDashTileSlot;
+  weights: readonly [number, number];
+}) => {
+  const pair = [
+    { slot: first, content: tiles[first], weight: weights[0] },
+    { slot: second, content: tiles[second], weight: weights[1] },
+  ].filter(
+    (entry): entry is typeof entry & { content: TileContent } =>
+      entry.content !== null
+  );
+  const wideContent = tiles[wide];
+  const totalWeight = pair.reduce((sum, entry) => sum + entry.weight, 0);
+  const rowWidth = SIDE_COLUMN_CQW - TILE_GAP_CQW * (pair.length - 1);
+
+  return (
+    <div className="flex min-h-0 min-w-0 flex-col gap-[1.2cqh]">
+      {pair.length > 0 && (
+        <div className="flex min-h-0 flex-1 gap-[1.2cqw]">
+          {pair.map((entry) => (
+            <StackedTile
+              key={entry.slot}
+              slot={entry.slot}
+              content={entry.content}
+              grow={entry.weight}
+              budgetCqw={(rowWidth * entry.weight) / totalWeight}
+            />
+          ))}
+        </div>
+      )}
+      {wideContent && (
+        <div className="flex min-h-0 flex-1">
+          <WideTile slot={wide} content={wideContent} />
+        </div>
+      )}
+    </div>
+  );
+};
+
+const BOTTOM_SLOTS = ['bottomLeft', 'bottomCenter', 'bottomRight'] as const;
 
 const ShiftLights = ({
   leds,
@@ -169,6 +335,51 @@ const ShiftLights = ({
   </div>
 );
 
+const tileEqual = (a: TileContent | null, b: TileContent | null) =>
+  a === b ||
+  (a !== null &&
+    b !== null &&
+    a.label === b.label &&
+    a.value === b.value &&
+    a.color === b.color &&
+    a.prefix === b.prefix &&
+    a.suffix === b.suffix &&
+    a.change === b.change &&
+    (a.tyres === b.tyres ||
+      (a.tyres !== undefined &&
+        b.tyres !== undefined &&
+        a.tyres.length === b.tyres.length &&
+        a.tyres.every((reading, index) => reading === b.tyres?.[index]))));
+
+const ledsEqual = (a: readonly ShiftLed[], b: readonly ShiftLed[]) =>
+  a === b ||
+  (a.length === b.length &&
+    a.every(
+      (led, index) => led.lit === b[index].lit && led.color === b[index].color
+    ));
+
+/** Skips a render when only data no tile shows has changed. */
+export const driverDashPropsEqual = (
+  prev: DriverDashDisplayProps,
+  next: DriverDashDisplayProps
+): boolean => {
+  for (const key of Object.keys(next) as (keyof DriverDashDisplayProps)[]) {
+    if (key === 'leds') {
+      if (!ledsEqual(prev.leds, next.leds)) return false;
+    } else if (key === 'tiles') {
+      const slots = Object.keys(next.tiles) as DriverDashTileSlot[];
+      if (
+        !slots.every((slot) => tileEqual(prev.tiles[slot], next.tiles[slot]))
+      ) {
+        return false;
+      }
+    } else if (!Object.is(prev[key], next[key])) {
+      return false;
+    }
+  }
+  return true;
+};
+
 export const DriverDashDisplay = memo((props: DriverDashDisplayProps) => {
   const {
     accent,
@@ -180,18 +391,19 @@ export const DriverDashDisplay = memo((props: DriverDashDisplayProps) => {
     shiftFlashOn,
     flashGearAtShift,
     gear,
-    positionChange,
-    deltaSign,
+    tiles,
   } = props;
 
   const gearFlashing = flashGearAtShift && shiftFlashActive;
-  const gearColor = gearFlashing
-    ? shiftFlashOn
-      ? props.flashColor
-      : '#ffffff'
-    : '#ffffff';
-  const deltaColor =
-    deltaSign < 0 ? DELTA_FASTER : deltaSign > 0 ? DELTA_SLOWER : undefined;
+  const gearColor = gearFlashing && shiftFlashOn ? props.flashColor : '#ffffff';
+
+  const bottom = BOTTOM_SLOTS.flatMap((slot) => {
+    const content = tiles[slot];
+    return content ? [{ slot, content }] : [];
+  });
+  const bottomTileWidth =
+    (BOTTOM_ROW_CQW - BOTTOM_GAP_CQW * (bottom.length - 1)) /
+    Math.max(bottom.length, 1);
 
   return (
     <div
@@ -216,21 +428,13 @@ export const DriverDashDisplay = memo((props: DriverDashDisplayProps) => {
       )}
 
       <Panel className="grid min-h-0 flex-[62] grid-cols-[38fr_22fr_38fr] gap-[1.2cqw] p-[1.2cqmin]">
-        <div className="grid min-h-0 grid-rows-2 gap-[1.2cqh]">
-          <div className="grid min-h-0 grid-cols-[1fr_1.35fr] gap-[1.2cqw]">
-            <Tile label="Fuel / Lap" testId="driverdash-fuel-per-lap">
-              <Value text={props.fuelPerLap} size={fitValue(4.6, 10)} />
-            </Tile>
-            <Tile label={props.speedUnit} testId="driverdash-speed">
-              <Value text={props.speed} size={fitValue(5.6, 12)} />
-            </Tile>
-          </div>
-          <LapTimeTile
-            label="Last"
-            time={props.lastLap}
-            testId="driverdash-last"
-          />
-        </div>
+        <SideColumn
+          tiles={tiles}
+          first="leftA"
+          second="leftB"
+          wide="leftWide"
+          weights={[1, 1.35]}
+        />
 
         <div
           data-testid="driverdash-gear"
@@ -266,77 +470,35 @@ export const DriverDashDisplay = memo((props: DriverDashDisplayProps) => {
           )}
         </div>
 
-        <div className="grid min-h-0 grid-rows-2 gap-[1.2cqh]">
-          <div className="grid min-h-0 grid-cols-[1.35fr_1fr] gap-[1.2cqw]">
-            <Tile label="Delta to Best" testId="driverdash-delta">
-              <Value
-                text={props.delta}
-                size={fitValue(5.6, 12)}
-                color={deltaColor}
-              />
-            </Tile>
-            <Tile label="Fuel Laps" testId="driverdash-fuel-laps">
-              <Value text={props.fuelLaps} size={fitValue(4.6, 10)} />
-            </Tile>
-          </div>
-          <LapTimeTile
-            label="Best"
-            time={props.bestLap}
-            testId="driverdash-best"
-          />
-        </div>
+        <SideColumn
+          tiles={tiles}
+          first="rightA"
+          second="rightB"
+          wide="rightWide"
+          weights={[1.35, 1]}
+        />
       </Panel>
 
-      <Panel className="grid min-h-0 flex-[30] grid-cols-3 gap-[3cqw] px-[3cqw] py-[1.2cqmin]">
-        <Tile label="Incidents" testId="driverdash-incidents">
-          <Value text={props.incidents} size={fitValue(5.6, 12)} />
-          <span
-            className="font-bold leading-none"
-            style={{ fontSize: fit(3.4, 7) }}
-          >
-            x
-          </span>
-        </Tile>
-        <Tile label="Lap" testId="driverdash-lap">
-          <Value text={props.lap} size={fitValue(5.6, 12)} />
-          {props.totalLaps && (
-            <span
-              className="leading-none text-slate-300"
-              style={{ fontSize: fit(3, 6.5) }}
-            >
-              /{props.totalLaps}
-            </span>
-          )}
-        </Tile>
-        <Tile label="Position" testId="driverdash-position">
-          {positionChange !== undefined && positionChange !== 0 && (
-            <span
-              data-testid="driverdash-position-change"
-              className="flex items-center self-center leading-none font-bold"
-              style={{
-                fontSize: fit(2.6, 5.5),
-                color: positionChange > 0 ? DELTA_FASTER : DELTA_SLOWER,
-              }}
-            >
-              {positionChange > 0 ? (
-                <CaretUpIcon weight="fill" />
-              ) : (
-                <CaretDownIcon weight="fill" />
-              )}
-              {Math.abs(positionChange)}
-            </span>
-          )}
-          <span
-            className="font-bold leading-none"
-            style={{ fontSize: fit(3.4, 7) }}
-          >
-            P
-          </span>
-          <Value text={props.position} size={fitValue(5.6, 12)} />
-        </Tile>
-      </Panel>
+      {bottom.length > 0 && (
+        <Panel
+          className="grid min-h-0 flex-[30] gap-[3cqw] px-[3cqw] py-[1.2cqmin]"
+          style={{
+            gridTemplateColumns: `repeat(${bottom.length}, minmax(0, 1fr))`,
+          }}
+        >
+          {bottom.map(({ slot, content }) => (
+            <div key={slot} className="flex min-h-0 min-w-0">
+              <StackedTile
+                slot={slot}
+                content={content}
+                budgetCqw={bottomTileWidth}
+              />
+            </div>
+          ))}
+        </Panel>
+      )}
     </div>
   );
-});
+}, driverDashPropsEqual);
 
 DriverDashDisplay.displayName = 'DriverDashDisplay';

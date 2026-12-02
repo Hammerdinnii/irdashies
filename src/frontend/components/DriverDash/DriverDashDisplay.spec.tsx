@@ -2,8 +2,25 @@ import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import {
   DriverDashDisplay,
+  driverDashPropsEqual,
   type DriverDashDisplayProps,
 } from './DriverDashDisplay';
+import type { DriverDashTileContents } from './driverDashFields';
+
+const tiles = (
+  overrides: Partial<DriverDashTileContents> = {}
+): DriverDashTileContents => ({
+  leftA: { label: 'Fuel / Lap', value: '3.27' },
+  leftB: { label: 'km/h', value: '143' },
+  leftWide: { label: 'Last', value: '1:48.400' },
+  rightA: { label: 'Delta to Best', value: '-0.35', color: '#22c55e' },
+  rightB: { label: 'Fuel Laps', value: '23.4' },
+  rightWide: { label: 'Best', value: '1:48.383' },
+  bottomLeft: { label: 'Incidents', value: '2', suffix: 'x' },
+  bottomCenter: { label: 'Lap', value: '14', suffix: '/30' },
+  bottomRight: { label: 'Position', value: '10', prefix: 'P', change: -7 },
+  ...overrides,
+});
 
 const props = (
   overrides: Partial<DriverDashDisplayProps> = {}
@@ -24,19 +41,7 @@ const props = (
   gear: '4',
   showRpm: false,
   rpm: '7300',
-  fuelPerLap: '3.27',
-  speed: '143',
-  speedUnit: 'km/h',
-  lastLap: '1:48.400',
-  bestLap: '1:48.383',
-  delta: '-0.35',
-  deltaSign: -1,
-  fuelLaps: '23.4',
-  incidents: '2',
-  lap: '14',
-  totalLaps: '30',
-  position: '10',
-  positionChange: -7,
+  tiles: tiles(),
   ...overrides,
 });
 
@@ -45,24 +50,74 @@ const litLeds = () =>
     .getAllByRole('generic', { hidden: true })
     .filter((led) => led.dataset.lit === 'true');
 
+const tile = (slot: string) => screen.getByTestId(`driverdash-tile-${slot}`);
+
 describe('DriverDashDisplay', () => {
-  it('shows every reading', () => {
+  it('shows every tile with its label', () => {
     render(<DriverDashDisplay {...props()} />);
 
     expect(screen.getByTestId('driverdash-gear')).toHaveTextContent('4');
-    expect(screen.getByTestId('driverdash-fuel-per-lap')).toHaveTextContent(
-      '3.27'
+    expect(tile('leftA')).toHaveTextContent('3.27Fuel / Lap');
+    expect(tile('leftB')).toHaveTextContent('143km/h');
+    expect(tile('leftWide')).toHaveTextContent('Last1:48.400');
+    expect(tile('rightA')).toHaveTextContent('-0.35Delta to Best');
+    expect(tile('rightB')).toHaveTextContent('23.4Fuel Laps');
+    expect(tile('rightWide')).toHaveTextContent('Best1:48.383');
+    expect(tile('bottomLeft')).toHaveTextContent('2xIncidents');
+    expect(tile('bottomCenter')).toHaveTextContent('14/30Lap');
+    expect(tile('bottomRight')).toHaveTextContent('7P10Position');
+  });
+
+  it('colours a value when the tile asks', () => {
+    render(<DriverDashDisplay {...props()} />);
+    expect(within(tile('rightA')).getByText('-0.35')).toHaveStyle({
+      color: '#22c55e',
+    });
+  });
+
+  it('leaves out hidden tiles and the bottom row when all of it is hidden', () => {
+    render(
+      <DriverDashDisplay
+        {...props({
+          tiles: tiles({
+            leftA: null,
+            rightWide: null,
+            bottomLeft: null,
+            bottomCenter: null,
+            bottomRight: null,
+          }),
+        })}
+      />
     );
-    expect(screen.getByTestId('driverdash-speed')).toHaveTextContent('143km/h');
-    expect(screen.getByTestId('driverdash-last')).toHaveTextContent('1:48.400');
-    expect(screen.getByTestId('driverdash-best')).toHaveTextContent('1:48.383');
-    expect(screen.getByTestId('driverdash-delta')).toHaveTextContent('-0.35');
-    expect(screen.getByTestId('driverdash-fuel-laps')).toHaveTextContent(
-      '23.4'
+    expect(
+      screen.queryByTestId('driverdash-tile-leftA')
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('driverdash-tile-rightWide')
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId('driverdash-tile-bottomCenter')
+    ).not.toBeInTheDocument();
+    expect(tile('leftB')).toBeInTheDocument();
+    expect(tile('rightA')).toBeInTheDocument();
+  });
+
+  it('draws tyre temperatures as four corners', () => {
+    render(
+      <DriverDashDisplay
+        {...props({
+          tiles: tiles({
+            leftWide: {
+              label: 'Tyres °C',
+              value: '',
+              tyres: ['84', '86', '81', '83'],
+            },
+          }),
+        })}
+      />
     );
-    expect(screen.getByTestId('driverdash-incidents')).toHaveTextContent('2x');
-    expect(screen.getByTestId('driverdash-lap')).toHaveTextContent('14/30');
-    expect(screen.getByTestId('driverdash-position')).toHaveTextContent('7P10');
+    const corners = within(tile('leftWide')).getByTestId('driverdash-tyres');
+    expect(corners).toHaveTextContent('84868183');
   });
 
   it('lights the LEDs that are lit', () => {
@@ -112,14 +167,48 @@ describe('DriverDashDisplay', () => {
   });
 
   it('hides the position change when there is none', () => {
-    render(<DriverDashDisplay {...props({ positionChange: 0 })} />);
-    expect(
-      screen.queryByTestId('driverdash-position-change')
-    ).not.toBeInTheDocument();
+    render(
+      <DriverDashDisplay
+        {...props({
+          tiles: tiles({
+            bottomRight: { label: 'Position', value: '10', prefix: 'P' },
+          }),
+        })}
+      />
+    );
+    expect(screen.queryByTestId('driverdash-change')).not.toBeInTheDocument();
   });
 
   it('shows the RPM under the gear when asked', () => {
     render(<DriverDashDisplay {...props({ showRpm: true })} />);
     expect(screen.getByTestId('driverdash-rpm')).toHaveTextContent('7300');
+  });
+});
+
+describe('driverDashPropsEqual', () => {
+  it('treats freshly built but identical tiles and LEDs as equal', () => {
+    expect(driverDashPropsEqual(props(), props())).toBe(true);
+  });
+
+  it('notices a changed tile value or LED', () => {
+    expect(
+      driverDashPropsEqual(
+        props(),
+        props({ tiles: tiles({ leftB: { label: 'km/h', value: '144' } }) })
+      )
+    ).toBe(false);
+    expect(
+      driverDashPropsEqual(
+        props(),
+        props({
+          leds: [
+            { color: '#22c55e', lit: true },
+            { color: '#eab308', lit: true },
+            { color: '#ef4444', lit: true },
+          ],
+        })
+      )
+    ).toBe(false);
+    expect(driverDashPropsEqual(props(), props({ gear: '5' }))).toBe(false);
   });
 });

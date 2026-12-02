@@ -12,7 +12,7 @@ import {
   type FuelProjectionSnapshot,
 } from '@irdashies/types';
 import { DriverDash, DriverDashView } from './DriverDash';
-import { buildDemoValues, useDriverDashDemo } from './hooks/useDriverDashDemo';
+import { buildDemoFrame, useDriverDashDemo } from './hooks/useDriverDashDemo';
 
 const defaultConfig = getWidgetDefaultConfig('driverdash');
 
@@ -120,17 +120,19 @@ export const Widget: Story = {
   ),
 };
 
-const withConfig = (overrides: Partial<DriverDashConfig>) => ({
+const withConfig = (
+  overrides: Partial<DriverDashConfig>
+): DriverDashConfig => ({
   ...defaultConfig,
   ...overrides,
 });
 
-const staticValues = buildDemoValues({ rpm: 7300, gear: 4 }, false);
+const staticFrame = buildDemoFrame({ rpm: 7300, gear: 4 }, false);
 
 export const Preview: Story = {
   render: () => (
     <Frame>
-      <DriverDashView config={defaultConfig} values={staticValues} />
+      <DriverDashView config={defaultConfig} frame={staticFrame} />
     </Frame>
   ),
 };
@@ -140,7 +142,7 @@ export const ShiftFlash: Story = {
     <Frame>
       <DriverDashView
         config={defaultConfig}
-        values={buildDemoValues({ rpm: 7900, gear: 4 }, true)}
+        frame={buildDemoFrame({ rpm: 7900, gear: 4 }, true)}
       />
     </Frame>
   ),
@@ -151,7 +153,7 @@ export const DigitalFont: Story = {
     <Frame>
       <DriverDashView
         config={withConfig({ valueFont: 'digital', accentColor: 'cyan' })}
-        values={staticValues}
+        frame={staticFrame}
       />
     </Frame>
   ),
@@ -162,7 +164,7 @@ export const WithRpm: Story = {
     <Frame>
       <DriverDashView
         config={withConfig({ showRpm: true, accentColor: 'orange' })}
-        values={staticValues}
+        frame={staticFrame}
       />
     </Frame>
   ),
@@ -175,7 +177,7 @@ export const AllAccents: Story = {
         <Frame key={accentColor} width={420} height={190}>
           <DriverDashView
             config={withConfig({ accentColor })}
-            values={staticValues}
+            frame={staticFrame}
           />
         </Frame>
       ))}
@@ -184,14 +186,126 @@ export const AllAccents: Story = {
 };
 
 const AnimatedDemo = () => {
-  const values = useDriverDashDemo();
-  return <DriverDashView config={defaultConfig} values={values} />;
+  const frame = useDriverDashDemo();
+  return <DriverDashView config={defaultConfig} frame={frame} />;
 };
 
 export const Animated: Story = {
   render: () => (
     <Frame>
       <AnimatedDemo />
+    </Frame>
+  ),
+};
+
+export const CarSetupTiles: Story = {
+  render: () => (
+    <Frame>
+      <DriverDashView
+        config={withConfig({
+          accentColor: 'orange',
+          tiles: {
+            leftA: 'brakeBias',
+            leftB: 'tc',
+            leftWide: 'tyreTemps',
+            rightA: 'abs',
+            rightB: 'waterTemp',
+            rightWide: 'currentLap',
+            bottomLeft: 'oilTemp',
+            bottomCenter: 'fuelLevel',
+            bottomRight: 'trackTemp',
+          },
+        })}
+        frame={staticFrame}
+      />
+    </Frame>
+  ),
+};
+
+export const RaceGapTiles: Story = {
+  render: () => (
+    <Frame>
+      <DriverDashView
+        config={withConfig({
+          accentColor: 'red',
+          tiles: {
+            leftA: 'gapAhead',
+            leftB: 'speed',
+            leftWide: 'lastLap',
+            rightA: 'deltaLast',
+            rightB: 'gapBehind',
+            rightWide: 'sessionTime',
+            bottomLeft: 'position',
+            bottomCenter: 'lap',
+            bottomRight: 'fuelLaps',
+          },
+        })}
+        frame={staticFrame}
+      />
+    </Frame>
+  ),
+};
+
+export const HiddenTiles: Story = {
+  render: () => (
+    <Frame>
+      <DriverDashView
+        config={withConfig({
+          accentColor: 'green',
+          tiles: {
+            leftA: 'hidden',
+            leftB: 'speed',
+            leftWide: 'lastLap',
+            rightA: 'deltaBest',
+            rightB: 'hidden',
+            rightWide: 'hidden',
+            bottomLeft: 'hidden',
+            bottomCenter: 'position',
+            bottomRight: 'hidden',
+          },
+        })}
+        frame={staticFrame}
+      />
+    </Frame>
+  ),
+};
+
+export const ImperialUnits: Story = {
+  render: () => (
+    <Frame>
+      <DriverDashView
+        config={withConfig({
+          speedUnits: 'mph',
+          fuelUnits: 'gal',
+          temperatureUnits: 'F',
+          tiles: {
+            ...defaultConfig.tiles,
+            leftA: 'fuelLevel',
+            rightB: 'waterTemp',
+            bottomLeft: 'airTemp',
+          },
+        })}
+        frame={staticFrame}
+      />
+    </Frame>
+  ),
+};
+
+export const TyreTemps: Story = {
+  render: () => (
+    <Frame>
+      <DriverDashView
+        config={withConfig({
+          accentColor: 'cyan',
+          tiles: {
+            ...defaultConfig.tiles,
+            leftA: 'tyreTemps',
+            rightWide: 'tyreTemps',
+            bottomCenter: 'tyreTemps',
+          },
+        })}
+        frame={staticFrame}
+      />
     </Frame>
   ),
 };

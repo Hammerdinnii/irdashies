@@ -9,4 +9,5 @@ export * from './useRadioActiveCarIdxs';
 export * from './useQualifyingGrid';
 export * from './useRelativeSettings';
 export * from './standingsInteraction';
+export * from './trackGaps';
 export * from './useStandingsSettings';

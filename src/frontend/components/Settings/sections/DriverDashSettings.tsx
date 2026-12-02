@@ -53,6 +53,32 @@ const DiagramTile = ({
   );
 };
 
+const COLOR_FIELDS = [
+  ['lowColor', 'First LEDs Colour'],
+  ['midColor', 'Middle LEDs Colour'],
+  ['highColor', 'Last LEDs Colour'],
+] as const;
+
+const ColorSetting = ({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (color: string) => void;
+}) => (
+  <label className="flex items-center justify-between">
+    <span className="text-md text-slate-300">{label}</span>
+    <input
+      type="color"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className="h-8 w-12 cursor-pointer rounded bg-slate-700"
+    />
+  </label>
+);
+
 const TileLayoutDiagram = ({ tiles }: { tiles: DriverDashTiles }) => (
   <div
     aria-label="Tile layout"
@@ -97,11 +123,17 @@ export const DriverDashSettings = () => {
         ...defaultConfig.tiles,
         ...savedSettings?.config?.tiles,
       },
+      shiftLights: {
+        ...defaultConfig.shiftLights,
+        ...savedSettings?.config?.shiftLights,
+      },
     },
   };
+  const { shiftLights } = settings.config;
 
   const [activeTab, setActiveTab] = useStoredTab('driverdashTab', [
     'display',
+    'shiftLights',
     'tiles',
     'options',
     'visibility',
@@ -134,6 +166,13 @@ export const DriverDashSettings = () => {
                 Display
               </TabButton>
               <TabButton
+                id="shiftLights"
+                activeTab={activeTab}
+                setActiveTab={setActiveTab}
+              >
+                Shift Lights
+              </TabButton>
+              <TabButton
                 id="tiles"
                 activeTab={activeTab}
                 setActiveTab={setActiveTab}
@@ -162,9 +201,55 @@ export const DriverDashSettings = () => {
                 <SettingProp path="valueFont" />
                 <SettingProp path="background.opacity" />
                 <SettingDivider />
+                <SettingProp path="showRpm" />
+              </SettingsSection>
+            )}
+
+            {activeTab === 'shiftLights' && (
+              <SettingsSection title="Shift Lights">
                 <SettingProp path="showShiftLights" />
                 <SettingProp path="flashGearAtShift" />
-                <SettingProp path="showRpm" />
+                <SettingDivider />
+                <SettingProp path="shiftLights.pattern" />
+                {shiftLights.pattern === 'custom' && (
+                  <>
+                    <SettingProp path="shiftLights.count" />
+                    <SettingProp path="shiftLights.startPercent" />
+                    <SettingProp path="shiftLights.fill" />
+                  </>
+                )}
+                <SettingDivider />
+                <SettingProp path="shiftLights.shape" />
+                <SettingProp path="shiftLights.size" />
+                <SettingProp path="shiftLights.glow" />
+                <SettingProp path="shiftLights.unlit" />
+                <SettingDivider />
+                <SettingProp path="shiftLights.colors" />
+                {shiftLights.colors === 'custom' &&
+                  COLOR_FIELDS.map(([key, label]) => (
+                    <ColorSetting
+                      key={key}
+                      label={label}
+                      value={shiftLights[key]}
+                      onChange={(color) =>
+                        handleConfigChange({
+                          shiftLights: { ...shiftLights, [key]: color },
+                        })
+                      }
+                    />
+                  ))}
+                <SettingProp path="shiftLights.flash" />
+                {shiftLights.flash === 'custom' && (
+                  <ColorSetting
+                    label="Custom Flash Colour"
+                    value={shiftLights.flashColor}
+                    onChange={(flashColor) =>
+                      handleConfigChange({
+                        shiftLights: { ...shiftLights, flashColor },
+                      })
+                    }
+                  />
+                )}
               </SettingsSection>
             )}
 

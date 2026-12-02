@@ -309,3 +309,88 @@ export const TyreTemps: Story = {
     </Frame>
   ),
 };
+
+const withShiftLights = (
+  shiftLights: Partial<DriverDashConfig['shiftLights']>,
+  overrides: Partial<DriverDashConfig> = {}
+): DriverDashConfig =>
+  withConfig({
+    ...overrides,
+    shiftLights: { ...defaultConfig.shiftLights, ...shiftLights },
+  });
+
+const shiftLightFrame = (config: DriverDashConfig, rpm = 7000) =>
+  buildDemoFrame({ rpm, gear: 4 }, false, config.shiftLights);
+
+const ShiftLightStory = ({ config }: { config: DriverDashConfig }) => (
+  <Frame>
+    <DriverDashView config={config} frame={shiftLightFrame(config)} />
+  </Frame>
+);
+
+export const BarShiftLights: Story = {
+  render: () => (
+    <ShiftLightStory
+      config={withShiftLights({
+        pattern: 'custom',
+        count: 16,
+        shape: 'bar',
+        size: 70,
+        glow: false,
+        unlit: 'dim',
+      })}
+    />
+  ),
+};
+
+export const OutsideInCustomColours: Story = {
+  render: () => (
+    <ShiftLightStory
+      config={withShiftLights(
+        {
+          pattern: 'custom',
+          count: 10,
+          fill: 'outsideIn',
+          shape: 'square',
+          size: 130,
+          colors: 'custom',
+          lowColor: '#38bdf8',
+          midColor: '#a855f7',
+          highColor: '#f43f5e',
+        },
+        { accentColor: 'purple' }
+      )}
+    />
+  ),
+};
+
+export const InsideOutHiddenUnlit: Story = {
+  render: () => (
+    <ShiftLightStory
+      config={withShiftLights({
+        pattern: 'custom',
+        count: 14,
+        fill: 'insideOut',
+        unlit: 'hidden',
+      })}
+    />
+  ),
+};
+
+export const CustomFlashColour: Story = {
+  render: () => {
+    const config = withShiftLights({ flash: 'custom', flashColor: '#38bdf8' });
+    return (
+      <Frame>
+        <DriverDashView
+          config={config}
+          frame={buildDemoFrame(
+            { rpm: 7900, gear: 4 },
+            true,
+            config.shiftLights
+          )}
+        />
+      </Frame>
+    );
+  },
+};

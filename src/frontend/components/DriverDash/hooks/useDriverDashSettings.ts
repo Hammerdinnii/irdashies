@@ -4,6 +4,7 @@ import {
   type DashboardWidget,
   type DriverDashConfig,
 } from '@irdashies/types';
+import { resolveShiftLights } from '../driverDashCalculations';
 import { resolveTiles } from '../driverDashFields';
 
 const SETTING_ID = 'driverdash';
@@ -15,6 +16,10 @@ export const resolveDriverDashConfig = (
   ...DEFAULT_CONFIG,
   ...saved,
   tiles: resolveTiles(saved?.tiles, DEFAULT_CONFIG.tiles),
+  shiftLights: resolveShiftLights(
+    saved?.shiftLights,
+    DEFAULT_CONFIG.shiftLights
+  ),
 });
 
 export const useDriverDashSettings = (): DriverDashConfig => {

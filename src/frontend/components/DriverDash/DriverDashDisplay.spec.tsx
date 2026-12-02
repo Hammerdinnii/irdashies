@@ -166,6 +166,34 @@ describe('DriverDashDisplay', () => {
     );
   });
 
+  it('draws the LEDs in the chosen shape', () => {
+    render(<DriverDashDisplay {...props({ ledShape: 'bar' })} />);
+    expect(screen.getByTestId('driverdash-shift-lights')).toHaveAttribute(
+      'data-shape',
+      'bar'
+    );
+  });
+
+  it('can hide unlit LEDs and turn the glow off', () => {
+    render(
+      <DriverDashDisplay {...props({ ledUnlit: 'hidden', ledGlow: false })} />
+    );
+    const leds = within(
+      screen.getByTestId('driverdash-shift-lights')
+    ).getAllByRole('generic', { hidden: true });
+    expect(leds[2]).toHaveStyle({ backgroundColor: 'rgba(0, 0, 0, 0)' });
+    expect(leds[0].style.boxShadow).toBe('none');
+  });
+
+  it('glows lit LEDs by default', () => {
+    render(<DriverDashDisplay {...props()} />);
+    const leds = within(
+      screen.getByTestId('driverdash-shift-lights')
+    ).getAllByRole('generic', { hidden: true });
+    expect(leds[0].style.boxShadow).toContain('1.6cqmin');
+    expect(leds[2].style.boxShadow).toBe('none');
+  });
+
   it('hides the position change when there is none', () => {
     render(
       <DriverDashDisplay

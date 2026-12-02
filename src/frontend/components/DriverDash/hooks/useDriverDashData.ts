@@ -235,14 +235,17 @@ export const useDriverDashData = (
     carData?.redlineBlinkInterval || 200
   );
 
-  const leds = computeShiftLeds({
-    rpm,
-    gearRpmThresholds,
-    ledColors: carData?.ledColor ?? null,
-    ledCount: carData?.ledNumber ?? null,
-    firstRpm,
-    shiftRpm: controls?.shiftRpm || sessionShiftRpm,
-  });
+  const leds = computeShiftLeds(
+    {
+      rpm,
+      gearRpmThresholds,
+      ledColors: carData?.ledColor ?? null,
+      ledCount: carData?.ledNumber ?? null,
+      firstRpm,
+      shiftRpm: controls?.shiftRpm || sessionShiftRpm,
+    },
+    config.shiftLights
+  );
   const flashColor = carData?.ledColor?.[0]
     ? argbToRgb(carData.ledColor[0])
     : DEFAULT_FLASH_COLOR;

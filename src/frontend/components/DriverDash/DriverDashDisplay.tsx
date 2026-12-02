@@ -1,6 +1,9 @@
 import { memo, type CSSProperties, type ReactNode } from 'react';
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react';
-import type { DriverDashTileSlot } from '@irdashies/types';
+import type {
+  DriverDashShiftLights,
+  DriverDashTileSlot,
+} from '@irdashies/types';
 import type { ShiftLed } from './driverDashCalculations';
 import {
   DELTA_FASTER,
@@ -16,6 +19,11 @@ export interface DriverDashDisplayProps {
   /** Size multiplier for numbers, for faces drawn larger than their em. */
   valueScale?: number;
   showShiftLights: boolean;
+  ledShape?: DriverDashShiftLights['shape'];
+  /** % of the default LED size. */
+  ledSize?: number;
+  ledGlow?: boolean;
+  ledUnlit?: DriverDashShiftLights['unlit'];
   leds: readonly ShiftLed[];
   /** At or past the shift point: every LED blinks in the flash colour. */
   shiftFlashActive: boolean;
@@ -298,36 +306,65 @@ const SideColumn = ({
 
 const BOTTOM_SLOTS = ['bottomLeft', 'bottomCenter', 'bottomRight'] as const;
 
+const LED_STRIP_CQH = 9;
+
+const ledShapeClass: Record<DriverDashShiftLights['shape'], string> = {
+  circle: 'aspect-square h-[78%] rounded-full',
+  square: 'aspect-square h-[78%] rounded-[22%]',
+  bar: 'h-[62%] min-w-0 flex-1 rounded-[0.4cqmin]',
+};
+
+const unlitColor = (
+  color: string,
+  unlit: DriverDashShiftLights['unlit']
+): string => {
+  if (unlit === 'hidden') return 'transparent';
+  if (unlit === 'dim') return `color-mix(in srgb, ${color} 22%, ${LED_OFF})`;
+  return LED_OFF;
+};
+
 const ShiftLights = ({
   leds,
   shiftFlashActive,
   shiftFlashOn,
   flashColor,
+  shape,
+  size,
+  glow,
+  unlit,
 }: Pick<
   DriverDashDisplayProps,
   'leds' | 'shiftFlashActive' | 'shiftFlashOn' | 'flashColor'
->) => (
+> & {
+  shape: DriverDashShiftLights['shape'];
+  size: number;
+  glow: boolean;
+  unlit: DriverDashShiftLights['unlit'];
+}) => (
   <div
     data-testid="driverdash-shift-lights"
-    className="flex h-[9cqh] shrink-0 items-center justify-center gap-[0.8cqw] px-[3cqw]"
+    data-shape={shape}
+    className="flex shrink-0 items-center justify-center px-[3cqw]"
+    style={{
+      height: `${(LED_STRIP_CQH * size) / 100}cqh`,
+      gap: shape === 'bar' ? '0.5cqw' : '0.8cqw',
+    }}
   >
     {leds.map((led, index) => {
-      const color = shiftFlashActive
-        ? shiftFlashOn
-          ? flashColor
-          : LED_OFF
-        : led.lit
-          ? led.color
-          : LED_OFF;
-      const lit = color !== LED_OFF;
+      const lit = shiftFlashActive ? shiftFlashOn : led.lit;
+      const litColor = shiftFlashActive ? flashColor : led.color;
+      const color = lit ? litColor : unlitColor(led.color, unlit);
+      const hidden = !lit && unlit === 'hidden';
       return (
         <div
           key={index}
           data-lit={lit}
-          className="aspect-square h-full max-h-[7cqh] rounded-full border-[0.2cqmin] border-slate-600"
+          className={`${ledShapeClass[shape]} border-[0.2cqmin] ${
+            hidden ? 'border-transparent' : 'border-slate-600'
+          }`}
           style={{
             backgroundColor: color,
-            boxShadow: lit ? `0 0 1.6cqmin ${color}` : 'none',
+            boxShadow: lit && glow ? `0 0 1.6cqmin ${color}` : 'none',
           }}
         />
       );
@@ -387,6 +424,10 @@ export const DriverDashDisplay = memo((props: DriverDashDisplayProps) => {
     valueFontFamily,
     valueScale = 1,
     showShiftLights,
+    ledShape = 'circle',
+    ledSize = 100,
+    ledGlow = true,
+    ledUnlit = 'dark',
     shiftFlashActive,
     shiftFlashOn,
     flashGearAtShift,
@@ -424,6 +465,10 @@ export const DriverDashDisplay = memo((props: DriverDashDisplayProps) => {
           shiftFlashActive={shiftFlashActive}
           shiftFlashOn={shiftFlashOn}
           flashColor={props.flashColor}
+          shape={ledShape}
+          size={ledSize}
+          glow={ledGlow}
+          unlit={ledUnlit}
         />
       )}
 

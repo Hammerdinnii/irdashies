@@ -31,6 +31,22 @@ export default defineWidgetManifest({
     valueFont: 'teko',
     showShiftLights: true,
     flashGearAtShift: true,
+    shiftLights: {
+      pattern: 'car',
+      count: 12,
+      startPercent: 70,
+      fill: 'leftToRight',
+      shape: 'circle',
+      size: 100,
+      glow: true,
+      unlit: 'dark',
+      colors: 'car',
+      lowColor: '#22c55e',
+      midColor: '#eab308',
+      highColor: '#ef4444',
+      flash: 'car',
+      flashColor: '#a855f7',
+    },
     showRpm: false,
     tiles: {
       leftA: 'fuelPerLap',
@@ -98,12 +114,91 @@ export default defineWidgetManifest({
     showShiftLights: {
       type: 'boolean',
       label: 'Show Shift Lights',
-      description:
-        "Uses the LED points from the car's real dash where the car is known, otherwise the sim's shift RPM.",
     },
     flashGearAtShift: {
       type: 'boolean',
       label: 'Flash Gear at Shift Point',
+    },
+    'shiftLights.pattern': {
+      type: 'enum',
+      label: 'Pattern',
+      description:
+        "Car's dash uses the LED points of the car's real dash where the car is known. Custom spreads your own number of LEDs up to the shift point.",
+      options: [
+        { value: 'car', label: "Car's dash" },
+        { value: 'custom', label: 'Custom' },
+      ],
+    },
+    'shiftLights.count': {
+      type: 'number',
+      label: 'Number of LEDs',
+      min: 4,
+      max: 24,
+      step: 1,
+    },
+    'shiftLights.startPercent': {
+      type: 'number',
+      label: 'First LED Lights At',
+      description: 'Percentage of the shift RPM.',
+      min: 40,
+      max: 98,
+      step: 1,
+      units: '%',
+    },
+    'shiftLights.fill': {
+      type: 'enum',
+      label: 'Fill Direction',
+      options: [
+        { value: 'leftToRight', label: 'Left to right' },
+        { value: 'outsideIn', label: 'Outside in' },
+        { value: 'insideOut', label: 'Inside out' },
+      ],
+    },
+    'shiftLights.shape': {
+      type: 'enum',
+      label: 'Shape',
+      options: [
+        { value: 'circle', label: 'Round' },
+        { value: 'square', label: 'Square' },
+        { value: 'bar', label: 'Bar' },
+      ],
+    },
+    'shiftLights.size': {
+      type: 'number',
+      label: 'LED Size',
+      min: 50,
+      max: 160,
+      step: 5,
+      units: '%',
+    },
+    'shiftLights.glow': { type: 'boolean', label: 'Glow' },
+    'shiftLights.unlit': {
+      type: 'enum',
+      label: 'Unlit LEDs',
+      options: [
+        { value: 'dark', label: 'Dark' },
+        { value: 'dim', label: 'Dim colour' },
+        { value: 'hidden', label: 'Hidden' },
+      ],
+    },
+    'shiftLights.colors': {
+      type: 'enum',
+      label: 'Colours',
+      description:
+        "Car colours come from the car's real dash where the car is known, and are green, yellow and red otherwise.",
+      options: [
+        { value: 'car', label: 'Car' },
+        { value: 'classic', label: 'Green, yellow, red' },
+        { value: 'custom', label: 'Custom' },
+      ],
+    },
+    'shiftLights.flash': {
+      type: 'enum',
+      label: 'Shift Flash Colour',
+      options: [
+        { value: 'car', label: 'Car' },
+        { value: 'custom', label: 'Custom' },
+      ],
     },
     showRpm: { type: 'boolean', label: 'Show RPM Under Gear' },
     'tiles.leftA': tile('leftA'),

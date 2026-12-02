@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useBlink } from '@irdashies/domain/shiftLight';
-import { computeShiftLeds } from '../driverDashCalculations';
+import {
+  computeShiftLeds,
+  DEFAULT_SHIFT_LIGHT_LAYOUT,
+  type ShiftLightLayout,
+} from '../driverDashCalculations';
 import type { DriverDashReadings } from '../driverDashFields';
 import type { DriverDashFrame } from './useDriverDashData';
 
@@ -57,16 +61,20 @@ const demoSpeedKph = ({ rpm, gear }: DemoState) =>
 
 export const buildDemoFrame = (
   state: DemoState,
-  shiftFlashOn: boolean
+  shiftFlashOn: boolean,
+  layout: ShiftLightLayout = DEFAULT_SHIFT_LIGHT_LAYOUT
 ): DriverDashFrame => ({
-  leds: computeShiftLeds({
-    rpm: state.rpm,
-    gearRpmThresholds: null,
-    ledColors: null,
-    ledCount: 12,
-    firstRpm: DEMO_FIRST_RPM,
-    shiftRpm: DEMO_SHIFT_RPM,
-  }),
+  leds: computeShiftLeds(
+    {
+      rpm: state.rpm,
+      gearRpmThresholds: null,
+      ledColors: null,
+      ledCount: 12,
+      firstRpm: DEMO_FIRST_RPM,
+      shiftRpm: DEMO_SHIFT_RPM,
+    },
+    layout
+  ),
   shiftFlashActive: state.rpm >= DEMO_SHIFT_RPM,
   shiftFlashOn,
   flashColor: '#a855f7',
@@ -79,7 +87,10 @@ export const buildDemoFrame = (
 });
 
 /** Animated stand-in values for Demo Mode: revs climb, flash and upshift. */
-export const useDriverDashDemo = (animate = true): DriverDashFrame => {
+export const useDriverDashDemo = (
+  layout: ShiftLightLayout = DEFAULT_SHIFT_LIGHT_LAYOUT,
+  animate = true
+): DriverDashFrame => {
   const [state, setState] = useState<DemoState>({ rpm: 6800, gear: 4 });
 
   useEffect(() => {
@@ -89,5 +100,5 @@ export const useDriverDashDemo = (animate = true): DriverDashFrame => {
   }, [animate]);
 
   const shiftFlashOn = useBlink(state.rpm >= DEMO_SHIFT_RPM, 120);
-  return buildDemoFrame(state, shiftFlashOn);
+  return buildDemoFrame(state, shiftFlashOn, layout);
 };

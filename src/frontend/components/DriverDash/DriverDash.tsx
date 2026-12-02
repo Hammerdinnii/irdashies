@@ -33,6 +33,9 @@ export const DriverDashView = ({ config, frame }: DriverDashViewProps) => {
     resolveUnits(config, readings.displayUnits)
   );
   const rpm = readings.rpm;
+  const { shiftLights } = config;
+  const flashColor =
+    shiftLights.flash === 'custom' ? shiftLights.flashColor : frame.flashColor;
 
   return (
     <DriverDashDisplay
@@ -41,10 +44,14 @@ export const DriverDashView = ({ config, frame }: DriverDashViewProps) => {
       valueFontFamily={resolveValueFont(config.valueFont)}
       valueScale={config.valueFont === 'digital' ? DIGITAL_VALUE_SCALE : 1}
       showShiftLights={config.showShiftLights}
+      ledShape={shiftLights.shape}
+      ledSize={shiftLights.size}
+      ledGlow={shiftLights.glow}
+      ledUnlit={shiftLights.unlit}
       leds={frame.leds}
       shiftFlashActive={frame.shiftFlashActive}
       shiftFlashOn={frame.shiftFlashOn}
-      flashColor={frame.flashColor}
+      flashColor={flashColor}
       flashGearAtShift={config.flashGearAtShift}
       gear={formatGear(frame.gear)}
       showRpm={config.showRpm}
@@ -60,7 +67,7 @@ const LiveDriverDash = ({ config }: { config: DriverDashConfig }) => {
 };
 
 const DemoDriverDash = ({ config }: { config: DriverDashConfig }) => {
-  const frame = useDriverDashDemo();
+  const frame = useDriverDashDemo(config.shiftLights);
   return <DriverDashView config={config} frame={frame} />;
 };
 

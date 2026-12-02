@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FuelLapData } from '@irdashies/types';
+import { getWidgetDefaultConfig, type FuelLapData } from '@irdashies/types';
 import {
   argbToRgb,
   computeShiftLeds,
@@ -11,7 +11,10 @@ import {
   getFuelPerLap,
   getPositionChange,
   resolveAccent,
+  resolveShiftLights,
   resolveValueFont,
+  type ShiftLightInput,
+  type ShiftLightLayout,
 } from './driverDashCalculations';
 
 const lap = (fuelUsed: number, overrides: Partial<FuelLapData> = {}) =>
@@ -199,6 +202,201 @@ describe('computeShiftLeds', () => {
     });
     expect(leds).toHaveLength(8);
     expect(leds.some((led) => led.lit)).toBe(false);
+  });
+});
+
+describe('custom shift light patterns', () => {
+  const custom = (
+    overrides: Partial<ShiftLightLayout> = {}
+  ): ShiftLightLayout => ({
+    pattern: 'custom',
+    count: 6,
+    startPercent: 50,
+    fill: 'leftToRight',
+    colors: 'classic',
+    lowColor: '#000001',
+    midColor: '#000002',
+    highColor: '#000003',
+    ...overrides,
+  });
+  const input = (
+    overrides: Partial<ShiftLightInput> = {}
+  ): ShiftLightInput => ({
+    rpm: 4000,
+    gearRpmThresholds: null,
+    ledColors: null,
+    ledCount: 12,
+    firstRpm: 0,
+    shiftRpm: 6000,
+    ...overrides,
+  });
+  const lit = (
+    layout: ShiftLightLayout,
+    overrides?: Partial<ShiftLightInput>
+  ) => computeShiftLeds(input(overrides), layout).map((led) => led.lit);
+
+  it('uses its own LED count and starts at the chosen share of the shift RPM', () => {
+    expect(lit(custom({ count: 8 }), { shiftRpm: 8000, rpm: 6000 })).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+    ]);
+    expect(
+      lit(custom({ count: 8, startPercent: 80 }), { shiftRpm: 8000, rpm: 6000 })
+    ).toEqual(Array(8).fill(false));
+  });
+
+  it('fills from the outside in', () => {
+    expect(lit(custom({ fill: 'outsideIn' }))).toEqual([
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+    ]);
+  });
+
+  it('fills from the inside out, including an odd count', () => {
+    expect(lit(custom({ fill: 'insideOut' }))).toEqual([
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+    ]);
+    expect(lit(custom({ fill: 'insideOut', count: 5 }))).toEqual([
+      false,
+      true,
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it("follows the car's shift RPM for the gear when there is one", () => {
+    const leds = computeShiftLeds(
+      input({ rpm: 6000, gearRpmThresholds: [8000, 5000, 6000], ledCount: 2 }),
+      custom({ count: 4 })
+    );
+    expect(leds.map((led) => led.lit)).toEqual([true, true, true, false]);
+  });
+
+  it('paints the first, middle and last LEDs in the chosen colours', () => {
+    const leds = computeShiftLeds(
+      input(),
+      custom({ count: 10, colors: 'custom' })
+    );
+    expect(leds.map((led) => led.color)).toEqual([
+      '#000001',
+      '#000001',
+      '#000001',
+      '#000001',
+      '#000001',
+      '#000002',
+      '#000002',
+      '#000002',
+      '#000003',
+      '#000003',
+    ]);
+  });
+
+  it("can use classic colours over the car's own pattern", () => {
+    const leds = computeShiftLeds(
+      {
+        rpm: 6500,
+        gearRpmThresholds: [8500, 5000, 6000, 7000, 8000],
+        ledColors: [
+          '#FFFF0000',
+          '#FF0000FF',
+          '#FF0000FF',
+          '#FF0000FF',
+          '#FF0000FF',
+        ],
+        ledCount: 4,
+        firstRpm: 0,
+        shiftRpm: 0,
+      },
+      { ...custom(), pattern: 'car', colors: 'classic' }
+    );
+    expect(leds.map((led) => led.color)).toEqual([
+      '#22c55e',
+      '#22c55e',
+      '#eab308',
+      '#ef4444',
+    ]);
+  });
+
+  it('keeps car colours on an even spread when the car has no RPM pattern', () => {
+    const leds = computeShiftLeds(
+      input({
+        ledCount: 4,
+        ledColors: [
+          '#FFFF0000',
+          '#FF00FF00',
+          '#FF00FF00',
+          '#FFFFFF00',
+          '#FFFF0000',
+        ],
+      }),
+      { ...custom(), pattern: 'car', colors: 'car' }
+    );
+    expect(leds.map((led) => led.color)).toEqual([
+      '#00FF00',
+      '#00FF00',
+      '#FFFF00',
+      '#FF0000',
+    ]);
+  });
+});
+
+describe('resolveShiftLights', () => {
+  const defaults = getWidgetDefaultConfig('driverdash').shiftLights;
+
+  it('uses the defaults for a dashboard saved before the settings existed', () => {
+    expect(resolveShiftLights(undefined, defaults)).toEqual(defaults);
+  });
+
+  it('keeps valid settings and replaces invalid ones', () => {
+    expect(
+      resolveShiftLights(
+        {
+          pattern: 'custom',
+          count: 99.4,
+          startPercent: 10,
+          fill: 'sideways',
+          shape: 'bar',
+          size: 'big',
+          glow: false,
+          unlit: 'dim',
+          colors: 'custom',
+          lowColor: '#123abc',
+          midColor: 'red',
+          highColor: 42,
+          flash: 'custom',
+          flashColor: '#ffffff',
+        },
+        defaults
+      )
+    ).toEqual({
+      ...defaults,
+      pattern: 'custom',
+      count: 24,
+      startPercent: 40,
+      shape: 'bar',
+      glow: false,
+      unlit: 'dim',
+      colors: 'custom',
+      lowColor: '#123abc',
+      flash: 'custom',
+      flashColor: '#ffffff',
+    });
   });
 });
 

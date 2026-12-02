@@ -566,11 +566,33 @@ export type DriverDashTiles = Record<DriverDashTileSlot, DriverDashField>;
 export const isDriverDashField = (value: unknown): value is DriverDashField =>
   DRIVER_DASH_FIELD_OPTIONS.some((option) => option.value === value);
 
+export interface DriverDashShiftLights {
+  /** 'car' follows the car's real dash LEDs where the car is known. */
+  pattern: 'car' | 'custom';
+  /** LEDs in a custom pattern. */
+  count: number;
+  /** Where a custom pattern's first LED lights, as % of the shift RPM. */
+  startPercent: number;
+  fill: 'leftToRight' | 'outsideIn' | 'insideOut';
+  shape: 'circle' | 'square' | 'bar';
+  /** LED size, % of the default. */
+  size: number;
+  glow: boolean;
+  unlit: 'dark' | 'dim' | 'hidden';
+  colors: 'car' | 'classic' | 'custom';
+  lowColor: string;
+  midColor: string;
+  highColor: string;
+  flash: 'car' | 'custom';
+  flashColor: string;
+}
+
 export interface DriverDashConfig {
   accentColor: DriverDashAccent;
   valueFont: DriverDashValueFont;
   showShiftLights: boolean;
   flashGearAtShift: boolean;
+  shiftLights: DriverDashShiftLights;
   showRpm: boolean;
   tiles: DriverDashTiles;
   positionMode: 'class' | 'overall';

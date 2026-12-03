@@ -157,6 +157,29 @@ Displays your car's in-car adjustments in one compact widget.
 
 <img src="./docs/assets/carsystems.png" alt="Car Systems showing brake bias, ABS, and traction control" width="444">
 
+### Driver Dash
+
+A full driver dash in the overlay, so you do not need a separate dash app. The gear sits in the middle with shift lights above it and nine tiles around it.
+
+**Features:**
+
+- Each tile shows any of 24 readings, or can be hidden:
+  - Timing: last, best and current lap, delta to best or last lap, gap to the car ahead or behind on track, session time left
+  - Race: position with places gained or lost since the start, lap, incidents
+  - Fuel: fuel per lap, fuel left, laps of fuel left, fuel used last lap
+  - Car: speed, RPM, brake bias, traction control, ABS, water and oil temperature, tyre temperatures for all four corners
+  - Weather: track and air temperature
+- Shift lights
+  - Follow the LED points of the car's real dash for each gear (powered by [lovely-car-data](https://github.com/Lovely-Sim-Racing/lovely-car-data)), or use a custom pattern with your own LED count, start point and fill direction (left to right, outside in, or inside out)
+  - Round, square or bar LEDs with adjustable size, glow, and dark, dimmed or hidden unlit LEDs
+  - The car's colours, green, yellow and red, or three custom colours, and a custom shift flash colour
+  - The shift flash and flashing gear follow custom Tachometer shift points
+- Ten accent colours and a choice of number font, including a seven-segment display face
+- Class or overall position, and speed, fuel and temperature units that follow the sim or are set per widget
+- Adjustable background opacity and session visibility settings
+
+<img src="./docs/assets/driverdash.png" alt="Driver Dash showing the gear, shift lights, lap times, fuel and position" width="520">
+
 ### Standings
 
 Displays standings information for the current session.
